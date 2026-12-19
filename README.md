@@ -60,3 +60,19 @@ If an upgrade leaves ArgoCD unable to sync itself, fix the tag and apply it by h
 ```sh
 kubectl apply -k manifests/argocd --server-side --force-conflicts
 ```
+
+## Dependency Updates (Renovate)
+
+[Renovate](https://docs.renovatebot.com/) (Mend-hosted GitHub App) watches this repo using `renovate.json` and opens PRs on weekends, with at most 5 open at once.
+
+| What | Where | Policy |
+| ---- | ----- | ------ |
+| Helm chart versions | `apps/**/*.yaml` (`targetRevision`) | 3-day release age |
+| Argo CD | `manifests/argocd/kustomization.yaml` | Critical |
+| Container images | `manifests/**/*.yaml` | 3-day release age |
+
+- **Automerged:** patch updates for metrics-server, sealed-secrets, tailscale-operator, kubescape, curl and discordchatexporter. Argo syncs `HEAD`, so these roll out immediately.
+- **Critical** (`dependencies/critical` label): Argo CD, Cilium, Longhorn, kube-prometheus-stack. These are never automerged, wait 7 days, and get one PR per minor version so they can be stepped. Each PR carries upgrade notes.
+- **Ignored:** `ghcr.io/khartson/beerbot` (`:latest`).
+
+The **Dependency Dashboard** issue lists everything pending and lets you trigger or retry updates.

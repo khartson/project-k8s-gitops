@@ -1,0 +1,80 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "schedule:weekends"],
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 5,
+  "minimumReleaseAge": "3 days",
+  "argocd": {
+    "managerFilePatterns": ["/^apps/.+\\.ya?ml$/"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["/^manifests/.+\\.ya?ml$/"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Argo CD install manifest referenced by raw GitHub URL",
+      "managerFilePatterns": ["/^manifests/argocd/kustomization\\.yaml$/"],
+      "matchStrings": [
+        "raw\\.githubusercontent\\.com/argoproj/argo-cd/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/manifests/"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "argoproj/argo-cd"
+    }
+  ],
+  "ignoreDeps": ["ghcr.io/khartson/beerbot"],
+  "packageRules": [
+    {
+      "description": "Low-risk components: automerge patch updates (no CI in this repo, so skip status checks)",
+      "matchPackageNames": [
+        "metrics-server",
+        "sealed-secrets",
+        "tailscale-operator",
+        "kubescape-operator",
+        "curlimages/curl",
+        "tyrrrz/discordchatexporter"
+      ],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "ignoreTests": true
+    },
+    {
+      "description": "Critical components: never automerge, longer soak, one PR per minor so upgrades can be stepped",
+      "matchPackageNames": [
+        "argoproj/argo-cd",
+        "cilium",
+        "longhorn",
+        "kube-prometheus-stack"
+      ],
+      "automerge": false,
+      "minimumReleaseAge": "7 days",
+      "separateMultipleMinor": true,
+      "addLabels": ["dependencies/critical"]
+    },
+    {
+      "matchPackageNames": ["argoproj/argo-cd"],
+      "prBodyNotes": [
+        "⚠️ Upgrade **one minor version at a time** and read the [upgrade notes](https://argo-cd.readthedocs.io/en/stable/operator-manual/upgrading/overview/) first. If Argo CD can't sync itself afterwards: `kubectl apply -k manifests/argocd --server-side --force-conflicts`"
+      ]
+    },
+    {
+      "matchPackageNames": ["longhorn"],
+      "prBodyNotes": [
+        "⚠️ Longhorn does not support skipping minor versions. Check the [upgrade docs](https://longhorn.io/docs/latest/deploy/upgrade/) and make sure volumes are healthy before merging."
+      ]
+    },
+    {
+      "matchPackageNames": ["cilium"],
+      "prBodyNotes": [
+        "⚠️ Cilium upgrades affect cluster networking. Review the [upgrade notes](https://docs.cilium.io/en/stable/operations/upgrade/) before merging."
+      ]
+    },
+    {
+      "matchPackageNames": ["kube-prometheus-stack"],
+      "matchUpdateTypes": ["major"],
+      "prBodyNotes": [
+        "⚠️ Major kube-prometheus-stack releases often require manually applying updated CRDs. See the [upgrade guide](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack#upgrading-chart)."
+      ]
+    }
+  ]
+}
