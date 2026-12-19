@@ -68,7 +68,7 @@ spec:
 
           containers:
             - name: uploader
-              image: curlimages/curl:8.5.0
+              image: curlimages/curl:8.24.0
               command: ["/bin/sh", "/scripts/run-exporter.sh"]
               env:
                 - name: SERVICE_URL
